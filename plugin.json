@@ -1,0 +1,19 @@
+{
+  "id": "wallwidgy",
+  "name": "Wallwidgy",
+  "description": "Browse wallpapers from wallwidgy.app and apply them through DMS.",
+  "version": "0.1.0",
+  "author": "Auhon",
+  "type": "widget",
+  "capabilities": ["dankbar-widget", "wallpaper", "network"],
+  "category": "appearance",
+  "icon": "wallpaper",
+  "component": "./Wallwidgy.qml",
+  "settings": "./WallwidgySettings.qml",
+  "startupCheck": "./StartupCheck.qml",
+  "requires_dms": ">=1.6.0",
+  "compositors": ["any"],
+  "distro": ["any"],
+  "dependencies": ["curl"],
+  "permissions": ["settings_read", "settings_write", "process", "network"]
+}
