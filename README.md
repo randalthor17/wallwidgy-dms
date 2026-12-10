@@ -42,7 +42,7 @@ paging and no thumbnails. So:
 ## Development
 
 ```bash
-node --test test/      # pure logic tests
+node --test "test/*.test.js"      # pure logic tests
 ```
 
 Symlink the repo into `~/.config/DankMaterialShell/plugins/` and use
