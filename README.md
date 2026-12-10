@@ -62,3 +62,7 @@ To try it in a live shell, symlink the repo into `~/.config/DankMaterialShell/pl
 `dms ipc call plugins reload wallwidgy` after edits.
 
 Independent community plugin, not affiliated with Wallwidgy or DankMaterialShell.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
