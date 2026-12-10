@@ -1,0 +1,6 @@
+module qs.Common
+singleton Theme 1.0 Theme.qml
+singleton Proc 1.0 Proc.qml
+singleton I18n 1.0 I18n.qml
+singleton Mock 1.0 Mock.qml
+singleton SessionData 1.0 SessionData.qml
