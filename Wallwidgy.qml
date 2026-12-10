@@ -42,6 +42,8 @@ PluginComponent {
     property int requestSerial: 0
     property var pendingItem: null
     property string pendingPath: ""
+    property var activeFetch: null
+    property bool filtersLoaded: false
 
     readonly property var colorSwatches: ({
         "black": "#111111", "white": "#f2f2f2", "gray": "#8a8a8a",
@@ -140,8 +142,10 @@ PluginComponent {
 
     function runFetch(appendMode) {
         const serial = ++requestSerial
-        if (fetchProcess.running)
-            fetchProcess.running = false
+
+        // Stop the superseded request. Its exit is ignored: handleFetchDone drops stale serials.
+        if (activeFetch && activeFetch.running)
+            activeFetch.running = false
 
         if (appendMode) {
             loadingMore = true
@@ -152,10 +156,12 @@ PluginComponent {
         }
         errorText = ""
 
-        fetchProcess.serial = serial
-        fetchProcess.append = appendMode
-        fetchProcess.command = curlArgs(WW.buildUrl(baseUrl, currentFilters(batchSize)), "")
-        fetchProcess.running = true
+        activeFetch = fetchComponent.createObject(root, {
+            "serial": serial,
+            "append": appendMode,
+            "command": curlArgs(WW.buildUrl(baseUrl, currentFilters(batchSize)), "")
+        })
+        activeFetch.running = true
     }
 
     function handleFetchDone(serial, appendMode, code, out, err) {
@@ -235,11 +241,19 @@ PluginComponent {
         ToastService.showError(message)
     }
 
-    Component.onCompleted: {
-        deviceType = WW.normalizeType(pluginData ? pluginData.type : "")
-        categoryFilter = pluginData && pluginData.category ? String(pluginData.category) : ""
-        colorFilter = pluginData && pluginData.color ? String(pluginData.color) : ""
+    // pluginData can be filled in after this component completes, so load the saved
+    // filters whichever happens first, and only once.
+    function loadSavedFilters() {
+        if (filtersLoaded || !pluginData || Object.keys(pluginData).length === 0)
+            return
+        deviceType = WW.normalizeType(pluginData.type)
+        categoryFilter = pluginData.category ? String(pluginData.category) : ""
+        colorFilter = pluginData.color ? String(pluginData.color) : ""
+        filtersLoaded = true
     }
+
+    onPluginDataChanged: loadSavedFilters()
+    Component.onCompleted: loadSavedFilters()
 
     FileBrowserModal {
         id: downloadFolderBrowser
@@ -255,24 +269,31 @@ PluginComponent {
         }
     }
 
-    Process {
-        id: fetchProcess
-        property int serial: 0
-        property bool append: false
-        command: []
+    // One Process per request, so a late exit from a stopped request can never be
+    // mistaken for the current one.
+    Component {
+        id: fetchComponent
 
-        stdout: StdioCollector {
-            id: fetchOut
-            waitForEnd: true
-        }
+        Process {
+            id: fetchProc
+            property int serial: 0
+            property bool append: false
+            command: []
 
-        stderr: StdioCollector {
-            id: fetchErr
-            waitForEnd: true
-        }
+            stdout: StdioCollector {
+                id: fetchOut
+                waitForEnd: true
+            }
 
-        onExited: function(code) {
-            root.handleFetchDone(serial, append, code, fetchOut.text, fetchErr.text)
+            stderr: StdioCollector {
+                id: fetchErr
+                waitForEnd: true
+            }
+
+            onExited: function(code) {
+                root.handleFetchDone(serial, append, code, fetchOut.text, fetchErr.text)
+                fetchProc.destroy()
+            }
         }
     }
 

@@ -30,7 +30,7 @@ IGNORED = ("locale", "UTF-8")
 
 def make_images(directory: Path) -> None:
     (directory / "wallpapers").mkdir()
-    for name in ("nature_001.png", "space_002.png"):
+    for name in ("nature_001.png", "space_002.png", "extra_003.png"):
         image = QImage(64, 36, QImage.Format_RGB32)
         image.fill(QColor("#336699"))
         image.save(str(directory / "wallpapers" / name))

@@ -28,6 +28,19 @@ Item {
         pluginData: ({ "downloadDir": "/tmp/ww-test-dl" })
     }
 
+    // Saved filters present when the component completes.
+    Wallwidgy {
+        id: wSaved
+        pluginService: svc
+        pluginData: ({ "type": "mobile", "category": "anime", "color": "red" })
+    }
+
+    // Saved filters that only arrive after completion (pluginData filled in late).
+    Wallwidgy {
+        id: wLate
+        pluginService: svc
+    }
+
     function cmds() { return Mock.log.map(c => c.join(" ")) }
 
     function runAll() {
@@ -128,7 +141,25 @@ Item {
         w.reload()
         check("recovers after error", w.photoCount === 1 && w.errorText === "", w.errorText)
 
-        // 9. visual components instantiate
+        // 9. stale responses are dropped, current ones applied
+        w.reload()
+        const before = w.photoCount
+        w.handleFetchDone(w.requestSerial - 1, false, 0, JSON.stringify({ wallpapers: [imgBase + "/wallpapers/stale_999.png"] }), "")
+        check("stale response ignored", w.photoCount === before, w.photoCount)
+        w.handleFetchDone(w.requestSerial, true, 0, JSON.stringify({ wallpapers: [imgBase + "/wallpapers/extra_003.png"] }), "")
+        check("current response applied", w.photoCount === before + 1, w.photoCount)
+
+        // 10. saved filters load whether pluginData is ready at completion or later
+        check("saved filters at completion", wSaved.deviceType === "mobile" && wSaved.categoryFilter === "anime" && wSaved.colorFilter === "red",
+              wSaved.deviceType + "/" + wSaved.categoryFilter + "/" + wSaved.colorFilter)
+        check("defaults before data", wLate.deviceType === "desktop" && wLate.categoryFilter === "" && wLate.filtersLoaded === false)
+        wLate.pluginData = ({ "type": "mobile", "category": "space" })
+        check("late saved filters", wLate.deviceType === "mobile" && wLate.categoryFilter === "space",
+              wLate.deviceType + "/" + wLate.categoryFilter)
+        wLate.pluginData = ({ "type": "desktop", "category": "nature" })
+        check("later changes do not clobber local state", wLate.deviceType === "mobile" && wLate.categoryFilter === "space")
+
+        // 11. visual components instantiate
         check("bar pill", w.horizontalBarPill.createObject(host) !== null)
         check("vertical pill", w.verticalBarPill.createObject(host) !== null)
         const popout = w.popoutContent.createObject(host)
