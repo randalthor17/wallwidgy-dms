@@ -168,8 +168,10 @@ Item {
         return failures
     }
 
-    Component.onCompleted: {
+    // A parent's Component.onCompleted fires before its children's, so wait until
+    // every Wallwidgy instance below has completed before asserting anything.
+    Component.onCompleted: Qt.callLater(() => {
         const failures = runAll()
         result = JSON.stringify({ "failures": failures, "sample": sample })
-    }
+    })
 }
